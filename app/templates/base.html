@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Library Management System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-book-open"></i> LibraryFlow
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if session.user_id %}
+                        <!-- Smart Back Button - only show if not on home page -->
+                        <li class="nav-item d-none d-md-block">
+                            <button class="nav-link btn btn-link" onclick="smartBack()" title="Go Back" style="border: none; background: none;">
+                                <i class="fas fa-arrow-left"></i>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('books.index') }}">
+                                <i class="fas fa-search"></i> Browse Books
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('loans.index') }}">
+                                <i class="fas fa-book-open"></i> My Loans
+                            </a>
+                        </li>
+                        {% if session.user_type in ['admin', 'librarian'] %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                                <i class="fas fa-tachometer-alt"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                
+                <ul class="navbar-nav">
+                    {% if session.user_id %}
+                        <!-- User greeting with username -->
+                        <li class="nav-item">
+                            <span class="nav-link user-greeting">
+                                <i class="fas fa-user-circle"></i> {{ session.username }}
+                                {% if session.user_type in ['admin', 'librarian'] %}
+                                    <span class="badge bg-primary ms-1">{{ session.user_type.title() }}</span>
+                                {% endif %}
+                            </span>
+                        </li>
+                        
+                        <!-- Direct navigation links -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('users.profile') }}">
+                                <i class="fas fa-user"></i> Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.change_password') }}">
+                                <i class="fas fa-key"></i> Password
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <main class="container mt-4 fade-in">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row">
+                    <div class="col-12">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show slide-up" role="alert">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }}"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer mt-5 py-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <i class="fas fa-heart" style="color: #ff416c;"></i> 
+                        &copy; 2024 LibraryFlow. Crafted with modern design.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="social-links">
+                        <i class="fab fa-github me-3" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                        <i class="fab fa-twitter me-3" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                        <i class="fas fa-book-open" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    
+    <!-- Smart Back Button Function -->
+    <script>
+    function smartBack() {
+        // Check if we can go back in history
+        if (window.history.length > 1) {
+            // Check if the previous page was from the same domain
+            const referrer = document.referrer;
+            if (referrer && referrer.indexOf(window.location.hostname) !== -1) {
+                window.history.back();
+                return;
+            }
+        }
+        
+        // Fallback: go to appropriate main page based on user type
+        {% if session.user_type in ['admin', 'librarian'] %}
+            window.location.href = "{{ url_for('admin.dashboard') }}";
+        {% else %}
+            window.location.href = "{{ url_for('index') }}";
+        {% endif %}
+    }
+    
+    // Hide back button if we're on a main page
+    document.addEventListener('DOMContentLoaded', function() {
+        const backButton = document.querySelector('.nav-link[onclick="smartBack()"]');
+        if (backButton) {
+            const currentPath = window.location.pathname;
+            const isMainPage = currentPath === '/' || 
+                              currentPath === '/admin/dashboard';
+            
+            if (isMainPage) {
+                backButton.parentElement.style.display = 'none';
+            }
+        }
+    });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Book - Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-edit"></i> Edit Book</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group mr-2">
+            {% if session.user_type in ['admin', 'librarian'] %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary" title="Admin Dashboard">
+                <i class="fas fa-tachometer-alt"></i>
+            </a>
+            {% endif %}
+            <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-outline-secondary">
+                <i class="fas fa-eye"></i> View Details
+            </a>
+            <a href="{{ url_for('books.manage') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-list"></i> Management
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-book"></i> Edit Book Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="title" class="form-label">Title *</label>
+                            <input type="text" class="form-control" id="title" name="title" 
+                                   value="{{ book.title }}" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="isbn" class="form-label">ISBN</label>
+                            <input type="text" class="form-control" id="isbn" name="isbn" 
+                                   value="{{ book.isbn or '' }}" placeholder="978-0-123456-78-9">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="subtitle" class="form-label">Subtitle</label>
+                        <input type="text" class="form-control" id="subtitle" name="subtitle"
+                               value="{{ book.subtitle or '' }}">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="authors" class="form-label">Authors</label>
+                            <input type="text" class="form-control" id="authors" name="authors" 
+                                   value="{{ book.authors or '' }}" placeholder="John Doe, Jane Smith">
+                            <small class="form-text text-muted">Separate multiple authors with commas</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="category_id" class="form-label">Category</label>
+                            <select class="form-control" id="category_id" name="category_id">
+                                <option value="">Select Category</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" 
+                                        {% if category.id == book.category_id %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="publisher" class="form-label">Publisher</label>
+                            <input type="text" class="form-control" id="publisher" name="publisher" 
+                                   value="{{ book.publisher_name or '' }}" list="publisher-list">
+                            <datalist id="publisher-list">
+                                {% for publisher in publishers %}
+                                <option value="{{ publisher.name }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="publication_year" class="form-label">Publication Year</label>
+                            <input type="number" class="form-control" id="publication_year" 
+                                   name="publication_year" value="{{ book.publication_year or '' }}" 
+                                   min="1000" max="2030">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="pages" class="form-label">Pages</label>
+                            <input type="number" class="form-control" id="pages" name="pages" 
+                                   value="{{ book.pages or '' }}" min="1">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="language" class="form-label">Language</label>
+                            <input type="text" class="form-control" id="language" name="language" 
+                                   value="{{ book.language or 'English' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="location_shelf" class="form-label">Shelf Location</label>
+                            <input type="text" class="form-control" id="location_shelf" 
+                                   name="location_shelf" value="{{ book.location_shelf or '' }}" 
+                                   placeholder="A-1-001">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="total_copies" class="form-label">Total Copies</label>
+                            <input type="number" class="form-control" id="total_copies" 
+                                   name="total_copies" value="{{ book.total_copies }}" min="1">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="4" placeholder="Brief description of the book...">{{ book.description or '' }}</textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Update Book
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Current Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">{{ book.total_copies }}</h4>
+                        <small class="text-muted">Total Copies</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">{{ book.available_copies }}</h4>
+                        <small class="text-muted">Available</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-12">
+                        <h4 class="text-info">{{ book.total_copies - book.available_copies }}</h4>
+                        <small class="text-muted">Currently Borrowed</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle text-warning"></i> Important Notes</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small">
+                    <li><i class="fas fa-arrow-right text-warning"></i> Changing total copies affects availability</li>
+                    <li><i class="fas fa-arrow-right text-warning"></i> Cannot reduce copies below borrowed amount</li>
+                    <li><i class="fas fa-arrow-right text-warning"></i> ISBN changes may affect catalog integrity</li>
+                    <li><i class="fas fa-arrow-right text-warning"></i> Author changes create new author records</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Book History</h5>
+            </div>
+            <div class="card-body">
+                <p class="small">
+                    <strong>Added:</strong> {{ book.date_added.split(' ')[0] if book.date_added else 'N/A' }}<br>
+                    <strong>Last Updated:</strong> Now (when saved)
+                </p>
+                
+                {% if session.user_type == 'admin' %}
+                <hr>
+                <div class="d-grid">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete()">
+                        <i class="fas fa-trash"></i> Delete Book
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if session.user_type == 'admin' %}
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete "<strong>{{ book.title }}</strong>"?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    This action cannot be undone. The book will be marked as inactive.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Book</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-format ISBN input
+document.getElementById('isbn').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/[^\d]/g, '');
+    if (value.length === 10) {
+        e.target.value = value.replace(/(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4');
+    } else if (value.length === 13) {
+        e.target.value = value.replace(/(\d{3})(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5');
+    }
+});
+
+// Validate form before submission
+document.querySelector('form').addEventListener('submit', function(e) {
+    const title = document.getElementById('title').value.trim();
+    if (!title) {
+        alert('Please enter a book title.');
+        e.preventDefault();
+        return false;
+    }
+    
+    const totalCopies = parseInt(document.getElementById('total_copies').value);
+    const currentlyBorrowed = {{ book.total_copies - book.available_copies }};
+    
+    if (totalCopies < 1) {
+        alert('Total copies must be at least 1.');
+        e.preventDefault();
+        return false;
+    }
+    
+    if (totalCopies < currentlyBorrowed) {
+        alert(`Cannot reduce total copies below ${currentlyBorrowed} (currently borrowed).`);
+        e.preventDefault();
+        return false;
+    }
+    
+    return true;
+});
+
+{% if session.user_type == 'admin' %}
+function confirmDelete() {
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+{% endif %}
+</script>
+{% endblock %}

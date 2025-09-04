@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile - Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-edit"></i> Edit Profile</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group mr-2">
+            <a href="{{ url_for('users.profile') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-user-edit"></i> Update Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="first_name" class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" 
+                                   value="{{ profile.user.first_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="last_name" class="form-label">Last Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" 
+                                   value="{{ profile.user.last_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               value="{{ profile.user.email }}" required>
+                        <div class="form-text">This will be used for account notifications and login.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" 
+                               value="{{ profile.user.phone or '' }}" placeholder="e.g., (555) 123-4567">
+                        <div class="form-text">Optional - used for library notifications.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Address</label>
+                        <textarea class="form-control" id="address" name="address" rows="3" 
+                                  placeholder="Enter your full address">{{ profile.user.address or '' }}</textarea>
+                        <div class="form-text">Optional - used for postal notifications if needed.</div>
+                    </div>
+
+                    <!-- Read-only fields -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" value="{{ profile.user.username }}" readonly>
+                            <div class="form-text">Username cannot be changed.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Account Type</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ profile.user.user_type.title() }}" readonly>
+                            <div class="form-text">Contact an administrator to change account type.</div>
+                        </div>
+                    </div>
+
+                    {% if profile.user.membership_expires %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Membership Expires</label>
+                            <input type="text" class="form-control" value="{{ profile.user.membership_expires }}" readonly>
+                            <div class="form-text">Contact library staff to extend membership.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Member Since</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ profile.user.registration_date.split(' ')[0] if profile.user.registration_date else 'N/A' }}" readonly>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Additional Information Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Additional Account Options</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Password Management</h6>
+                        <p class="text-muted">To change your password, use the secure password change form.</p>
+                        <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-key"></i> Change Password
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Account Privacy</h6>
+                        <p class="text-muted">Your personal information is kept secure and used only for library services.</p>
+                        <small class="text-muted">
+                            <i class="fas fa-shield-alt"></i> We respect your privacy and follow data protection guidelines.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add form validation
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    
+    form.addEventListener('submit', function(e) {
+        const firstName = document.getElementById('first_name').value.trim();
+        const lastName = document.getElementById('last_name').value.trim();
+        const email = document.getElementById('email').value.trim();
+        
+        if (!firstName || !lastName || !email) {
+            e.preventDefault();
+            alert('Please fill in all required fields (First Name, Last Name, and Email).');
+            return false;
+        }
+        
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            e.preventDefault();
+            alert('Please enter a valid email address.');
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

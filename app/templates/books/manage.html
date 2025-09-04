@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Book Management - Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-cogs"></i> Book Management</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group mr-2">
+            {% if session.user_type in ['admin', 'librarian'] %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary" title="Admin Dashboard">
+                <i class="fas fa-tachometer-alt"></i>
+            </a>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="history.back()" title="Go Back">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <a href="{{ url_for('books.add_book') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add New Book
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filters and Search -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET">
+                    <div class="row align-items-end">
+                        <div class="col-md-4 mb-2">
+                            <label for="search" class="form-label">Search Books</label>
+                            <input type="text" class="form-control" id="search" name="search" 
+                                   value="{{ search }}" placeholder="Title, author, or ISBN">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label for="category" class="form-label">Category</label>
+                            <select class="form-control" id="category" name="category">
+                                <option value="">All Categories</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" 
+                                        {% if selected_category == category.id %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-control" id="status" name="status">
+                                <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Books</option>
+                                <option value="available" {% if selected_status == 'available' %}selected{% endif %}>Available</option>
+                                <option value="low_stock" {% if selected_status == 'low_stock' %}selected{% endif %}>Low Stock</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i> Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h4 class="text-primary">{{ books|length }}</h4>
+                <small class="text-muted">
+                    {% if selected_status == 'available' %}Available Books{% 
+                    elif selected_status == 'low_stock' %}Low Stock Books{% 
+                    else %}Total Books{% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h4 class="text-info">{{ books|sum(attribute='total_copies') or 0 }}</h4>
+                <small class="text-muted">Total Copies</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h4 class="text-success">{{ books|sum(attribute='available_copies') or 0 }}</h4>
+                <small class="text-muted">Available Copies</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h4 class="text-warning">{{ (books|sum(attribute='total_copies') or 0) - (books|sum(attribute='available_copies') or 0) }}</h4>
+                <small class="text-muted">Borrowed Copies</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Books Table -->
+{% if books %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-table"></i> Books
+            {% if selected_status != 'all' %}
+            - {{ selected_status.replace('_', ' ').title() }}
+            {% endif %}
+            {% if search %}
+            - Search: "{{ search }}"
+            {% endif %}
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Title</th>
+                        <th>Author(s)</th>
+                        <th>Category</th>
+                        <th>ISBN</th>
+                        <th>Copies</th>
+                        <th>Available</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for book in books %}
+                    <tr>
+                        <td>
+                            <div>
+                                <strong>{{ book.title }}</strong>
+                                {% if book.subtitle %}
+                                <br><small class="text-muted">{{ book.subtitle }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>{{ book.authors or 'Unknown' }}</td>
+                        <td>
+                            {% if book.category_name %}
+                            <span class="badge bg-secondary">{{ book.category_name }}</span>
+                            {% else %}
+                            <span class="text-muted">Uncategorized</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if book.isbn %}
+                            <code class="small">{{ book.isbn }}</code>
+                            {% else %}
+                            <span class="text-muted">No ISBN</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ book.total_copies }}</span>
+                        </td>
+                        <td>
+                            {% if book.available_copies > 0 %}
+                            <span class="badge bg-success">{{ book.available_copies }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">0</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if book.available_copies == 0 %}
+                            <span class="badge bg-danger">All Borrowed</span>
+                            {% elif book.available_copies < 2 %}
+                            <span class="badge bg-warning">Low Stock</span>
+                            {% else %}
+                            <span class="badge bg-success">Available</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('books.detail', book_id=book.id) }}" 
+                                   class="btn btn-sm btn-outline-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('books.edit_book', book_id=book.id) }}" 
+                                   class="btn btn-sm btn-outline-secondary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% if session.user_type == 'admin' %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        onclick="confirmDelete({{ book.id }}, '{{ book.title|e }}')" 
+                                        title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Books Message -->
+<div class="text-center py-5">
+    <i class="fas fa-book fa-3x text-muted mb-3"></i>
+    <h4>No Books Found</h4>
+    <p class="text-muted">
+        {% if search or selected_category or selected_status != 'all' %}
+            No books match your current filters. Try adjusting your search criteria.
+        {% else %}
+            No books have been added to the library yet.
+        {% endif %}
+    </p>
+    <div class="mt-3">
+        {% if search or selected_category or selected_status != 'all' %}
+        <a href="{{ url_for('books.manage') }}" class="btn btn-secondary">
+            <i class="fas fa-filter"></i> Clear Filters
+        </a>
+        {% endif %}
+        <a href="{{ url_for('books.add_book') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add First Book
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if session.user_type == 'admin' %}
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete "<strong id="deleteBookTitle"></strong>"?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    This action cannot be undone. The book will be marked as inactive.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deleteForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Book</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-submit form on filter changes
+document.getElementById('category').addEventListener('change', function() {
+    this.form.submit();
+});
+
+document.getElementById('status').addEventListener('change', function() {
+    this.form.submit();
+});
+
+{% if session.user_type == 'admin' %}
+function confirmDelete(bookId, bookTitle) {
+    document.getElementById('deleteBookTitle').textContent = bookTitle;
+    document.getElementById('deleteForm').action = '/books/delete/' + bookId;
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+{% endif %}
+
+// Add keyboard shortcut for adding new book
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        window.location.href = "{{ url_for('books.add_book') }}";
+    }
+});
+
+// Highlight search terms in results
+{% if search %}
+document.addEventListener('DOMContentLoaded', function() {
+    const searchTerm = "{{ search }}";
+    if (searchTerm) {
+        const regex = new RegExp(searchTerm, 'gi');
+        document.querySelectorAll('td').forEach(function(td) {
+            if (td.textContent.match(regex)) {
+                td.innerHTML = td.innerHTML.replace(regex, '<mark>$&</mark>');
+            }
+        });
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

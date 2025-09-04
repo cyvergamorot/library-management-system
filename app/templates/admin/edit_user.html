@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Edit User - {{ profile.user.first_name }} {{ profile.user.last_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-user-edit"></i> 
+        Edit User - {{ profile.user.first_name }} {{ profile.user.last_name }}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group mr-2">
+            <a href="{{ url_for('admin.user_details', user_id=profile.user.id) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to User Details
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Edit User Form -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Edit User Information</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.edit_user', user_id=profile.user.id) }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="first_name">First Name *</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       value="{{ profile.user.first_name }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="last_name">Last Name *</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       value="{{ profile.user.last_name }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               value="{{ profile.user.email }}" required>
+                        <small class="form-text text-muted">
+                            This will be used for login and notifications.
+                        </small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ profile.user.phone or '' }}" placeholder="+1 (555) 123-4567">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="user_type">User Type</label>
+                                <select class="form-control" id="user_type" name="user_type">
+                                    <option value="basic" {% if profile.user.user_type == 'basic' %}selected{% endif %}>Basic User</option>
+                                    <option value="librarian" {% if profile.user.user_type == 'librarian' %}selected{% endif %}>Librarian</option>
+                                    {% if session.user_type == 'admin' %}
+                                    <option value="admin" {% if profile.user.user_type == 'admin' %}selected{% endif %}>Administrator</option>
+                                    {% endif %}
+                                </select>
+                                <small class="form-text text-muted">
+                                    {% if session.user_type != 'admin' %}
+                                    Only administrators can create other administrators.
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <textarea class="form-control" id="address" name="address" rows="3" 
+                                  placeholder="Street address, city, state, zip code">{{ profile.user.address or '' }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="send_notification" name="send_notification" checked>
+                            <label class="form-check-label" for="send_notification">
+                                Send notification email to user about profile changes
+                            </label>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                        <a href="{{ url_for('admin.user_details', user_id=profile.user.id) }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Current User Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Current Information</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td><strong>Current Name:</strong></td>
+                        <td>{{ profile.user.first_name }} {{ profile.user.last_name }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Current Email:</strong></td>
+                        <td>{{ profile.user.email }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Current Type:</strong></td>
+                        <td>
+                            <span class="badge badge-{% if profile.user.user_type == 'admin' %}danger{% elif profile.user.user_type == 'librarian' %}warning{% else %}primary{% endif %}">
+                                {{ profile.user.user_type.title() }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Member Since:</strong></td>
+                        <td>{{ profile.user.date_created[:10] if profile.user.date_created else 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Last Login:</strong></td>
+                        <td>{{ profile.user.last_login[:16] if profile.user.last_login else 'Never' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Account Statistics -->
+        {% if profile.statistics %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Account Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <div class="row">
+                        <div class="col-6 border-right">
+                            <div class="h5 text-primary mb-0">{{ profile.statistics.total_loans or 0 }}</div>
+                            <small class="text-muted">Books Borrowed</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 text-success mb-0">{{ profile.statistics.active_loans or 0 }}</div>
+                            <small class="text-muted">Currently Active</small>
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <div class="row">
+                        <div class="col-6 border-right">
+                            <div class="h5 text-warning mb-0">{{ profile.statistics.overdue_loans or 0 }}</div>
+                            <small class="text-muted">Overdue Loans</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 text-danger mb-0">${{ "%.2f"|format(profile.statistics.total_fines or 0) }}</div>
+                            <small class="text-muted">Total Fines</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Active Loans Warning -->
+        {% if profile.recent_loans %}
+        {% set active_loans = profile.recent_loans|selectattr('status', 'in', ['active', 'overdue'])|list %}
+        {% if active_loans %}
+        <div class="card shadow mb-4 border-left-warning">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-warning">Active Loans Warning</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning mb-0">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Important:</strong> This user has {{ active_loans|length }} active loan(s). 
+                    Be careful when modifying user type or account status.
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Outstanding Fines Warning -->
+        {% if profile.unpaid_fines %}
+        <div class="card shadow mb-4 border-left-danger">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-danger">Outstanding Fines</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger mb-0">
+                    <i class="fas fa-dollar-sign"></i>
+                    <strong>Outstanding Fines:</strong> ${{ "%.2f"|format(profile.unpaid_fines|sum(attribute='amount')) }}
+                    <br>
+                    <small class="text-muted mt-1">Consider resolving fines before making major account changes.</small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Help Text -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Help & Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0 small">
+                    <li class="mb-2">
+                        <i class="fas fa-info-circle text-info mr-2"></i>
+                        Required fields are marked with an asterisk (*)
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-envelope text-primary mr-2"></i>
+                        Email changes may require user verification
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-shield-alt text-warning mr-2"></i>
+                        Changing user type affects system permissions
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-bell text-success mr-2"></i>
+                        Notifications help keep users informed
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Form validation and user experience improvements
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const userTypeSelect = document.getElementById('user_type');
+    const originalUserType = '{{ profile.user.user_type }}';
+    
+    // Warn about user type changes
+    userTypeSelect.addEventListener('change', function() {
+        if (this.value !== originalUserType) {
+            const warning = document.createElement('small');
+            warning.className = 'form-text text-warning';
+            warning.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Changing user type will affect system permissions.';
+            
+            // Remove existing warning
+            const existingWarning = userTypeSelect.parentNode.querySelector('.text-warning');
+            if (existingWarning) {
+                existingWarning.remove();
+            }
+            
+            userTypeSelect.parentNode.appendChild(warning);
+        } else {
+            // Remove warning if reverting to original
+            const existingWarning = userTypeSelect.parentNode.querySelector('.text-warning');
+            if (existingWarning) {
+                existingWarning.remove();
+            }
+        }
+    });
+    
+    // Form submission confirmation for significant changes
+    form.addEventListener('submit', function(e) {
+        const currentEmail = '{{ profile.user.email }}';
+        const newEmail = document.getElementById('email').value;
+        const newUserType = userTypeSelect.value;
+        
+        if (newEmail !== currentEmail || newUserType !== originalUserType) {
+            if (!confirm('You are making significant changes to this user account. Are you sure you want to continue?')) {
+                e.preventDefault();
+            }
+        }
+    });
+    
+    // Phone number formatting
+    const phoneInput = document.getElementById('phone');
+    phoneInput.addEventListener('input', function() {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length >= 6) {
+            value = value.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+        } else if (value.length >= 3) {
+            value = value.replace(/(\d{3})(\d{0,3})/, '($1) $2');
+        }
+        this.value = value;
+    });
+});
+</script>
+{% endblock %}
