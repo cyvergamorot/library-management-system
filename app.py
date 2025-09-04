@@ -60,10 +60,10 @@ def create_app():
     # Initialize rate limiting (if available)
     if LIMITER_AVAILABLE:
         limiter = Limiter(
-            app,
             key_func=get_remote_address,
             default_limits=[os.getenv('RATELIMIT_DEFAULT', '100 per hour')]
         )
+        limiter.init_app(app)
         app.limiter = limiter
     else:
         app.limiter = None
