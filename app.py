@@ -6,13 +6,9 @@ A comprehensive library management application with web interface.
 
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
-try:
-    from flask_limiter import Limiter
-    from flask_limiter.util import get_remote_address
-    LIMITER_AVAILABLE = True
-except ImportError:
-    LIMITER_AVAILABLE = False
-    print("Warning: Flask-Limiter not available. Rate limiting disabled.")
+# Disable Flask-Limiter for deployment
+LIMITER_AVAILABLE = False
+print("Info: Rate limiting disabled for production deployment.")
 import os
 import sys
 import secrets
